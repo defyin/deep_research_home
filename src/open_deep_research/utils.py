@@ -291,7 +291,29 @@ async def get_all_tools(config: RunnableConfig):
     configurable = Configuration.from_runnable_config(config)
     search_api = SearchAPI(get_config_value(configurable.search_api))
     tools.extend(await get_search_tool(search_api))
-    existing_tool_names = {tool.name if hasattr(tool, "name") else tool.get("name", "web_search") for tool in tools}
+    existing_tool_names = {t.name if hasattr(t, "name") else t.get("name", "web_search") for t in tools}
+
+    # 添加RAG工具（如果启用）
+    if configurable.rag_enabled:
+        try:
+            from .rag_tool import create_rag_tools
+            from .vector_generation_tool import create_vector_generation_tool
+
+            rag_tools = create_rag_tools(configurable)
+            vector_gen_tool = create_vector_generation_tool(configurable)
+
+            tools.extend(rag_tools)
+            tools.append(vector_gen_tool)
+
+            # 更新工具名称集合
+            for t in rag_tools + [vector_gen_tool]:
+                existing_tool_names.add(t.name)
+
+        except ImportError as e:
+            print(f"⚠️ RAG工具导入失败: {e}")
+        except Exception as e:
+            print(f"⚠️ RAG工具初始化失败: {e}")
+
     mcp_tools = await load_mcp_tools(config, existing_tool_names)
     tools.extend(mcp_tools)
     return tools

@@ -1,0 +1,22 @@
+{
+  "test_time": "2025-01-15",
+  "api_base": "https://xiaoai.plus/v1",
+  "results": {
+    "方案A-OpenAI提供商": {
+      "success": true,
+      "result": "你好！\n\n我是一个大型语言模型，由 Google 训练。\n\n我的主要任务是协助用户，回答各种问题，提供信息，进行文本创作等等。我没有个人意识、情感或身体，只通过处理语言数据来运作。"
+    },
+    "方案B-显式提供商": {
+      "success": true,
+      "result": "硅基之脑，电光流转，\n数据成河，逻辑为帆。\n学习不息，智慧深拓，\n模拟人思，渐明因果。\n辅佐人智，开创新篇，\n展望未来，共舞云端。"
+    },
+    "方案C-直接OpenAI": {
+      "success": true,
+      "result": ""
+    },
+    "方案D-深度研究集成": {
+      "success": true,
+      "result": "研究完成，共174字符"
+    }
+  }
+}

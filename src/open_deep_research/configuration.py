@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Dict
 from langchain_core.runnables import RunnableConfig
 import os
 from enum import Enum
@@ -9,6 +9,11 @@ class SearchAPI(Enum):
     OPENAI = "openai"
     TAVILY = "tavily"
     NONE = "none"
+
+class EmbeddingProvider(Enum):
+    OPENAI = "openai"
+    SENTENCE_TRANSFORMERS = "sentence_transformers"
+    HUGGINGFACE = "huggingface"
 
 class MCPConfig(BaseModel):
     url: Optional[str] = Field(
@@ -26,6 +31,46 @@ class MCPConfig(BaseModel):
         optional=True,
     )
     """Whether the MCP server requires authentication"""
+
+class RAGCollectionConfig(BaseModel):
+    """RAG集合配置"""
+    name: str = Field(description="集合名称")
+    description: str = Field(description="集合描述")
+    embedding_model: str = Field(description="嵌入模型")
+    chunk_size: int = Field(default=1000, description="分块大小")
+    chunk_overlap: int = Field(default=200, description="分块重叠")
+    enabled: bool = Field(default=True, description="是否启用")
+
+class RAGRetrievalConfig(BaseModel):
+    """RAG检索配置"""
+    default_top_k: int = Field(default=5, description="默认返回文档数量")
+    similarity_threshold: float = Field(default=0.7, description="相似度阈值")
+    max_content_length: int = Field(default=4000, description="最大内容长度")
+    include_metadata: bool = Field(default=True, description="是否包含元数据")
+
+class HighRecallRAGConfig(BaseModel):
+    """高召回率RAG配置"""
+    enable_multi_strategy: bool = Field(default=True, description="启用多策略检索")
+    enable_query_expansion: bool = Field(default=True, description="启用查询扩展")
+    enable_fuzzy_matching: bool = Field(default=True, description="启用模糊匹配")
+    initial_top_k: int = Field(default=20, description="初始检索数量")
+    final_top_k: int = Field(default=5, description="最终返回数量")
+    min_similarity_threshold: float = Field(default=0.4, description="最低相似度阈值")
+    max_similarity_threshold: float = Field(default=0.9, description="最高相似度阈值")
+    max_expanded_queries: int = Field(default=3, description="最大扩展查询数量")
+    max_keywords: int = Field(default=5, description="最大关键词数量")
+    max_synonyms: int = Field(default=3, description="最大同义词数量")
+    strategy_weights: Dict[str, float] = Field(
+        default={
+            'vector_search': 0.4,
+            'keyword_search': 0.3,
+            'semantic_expansion': 0.2,
+            'fuzzy_matching': 0.1
+        },
+        description="检索策略权重"
+    )
+    rrf_bonus_factor: float = Field(default=0.1, description="RRF多策略命中加成因子")
+    diversity_factor: float = Field(default=0.1, description="结果多样性因子")
 
 class Configuration(BaseModel):
     # General Configuration
@@ -206,6 +251,83 @@ class Configuration(BaseModel):
             "x_oap_ui_config": {
                 "type": "text",
                 "description": "Any additional instructions to pass along to the Agent regarding the MCP tools that are available to it."
+            }
+        }
+    )
+
+    # RAG配置
+    rag_enabled: bool = Field(
+        default=False,
+        metadata={
+            "x_oap_ui_config": {
+                "type": "boolean",
+                "default": False,
+                "description": "启用RAG向量检索功能"
+            }
+        }
+    )
+
+    rag_data_path: str = Field(
+        default="./data",
+        metadata={
+            "x_oap_ui_config": {
+                "type": "text",
+                "default": "./data",
+                "description": "RAG数据根目录路径"
+            }
+        }
+    )
+
+    rag_embedding_provider: EmbeddingProvider = Field(
+        default=EmbeddingProvider.OPENAI,
+        metadata={
+            "x_oap_ui_config": {
+                "type": "select",
+                "options": ["openai", "sentence_transformers", "huggingface"],
+                "default": "openai",
+                "description": "嵌入模型提供商"
+            }
+        }
+    )
+
+    rag_embedding_model: str = Field(
+        default="text-embedding-3-large",
+        metadata={
+            "x_oap_ui_config": {
+                "type": "text",
+                "default": "text-embedding-3-large",
+                "description": "嵌入模型名称"
+            }
+        }
+    )
+
+    rag_active_collections: List[str] = Field(
+        default=["general"],
+        metadata={
+            "x_oap_ui_config": {
+                "type": "array",
+                "default": ["general"],
+                "description": "当前激活的RAG集合列表"
+            }
+        }
+    )
+
+    rag_retrieval_config: RAGRetrievalConfig = Field(
+        default_factory=RAGRetrievalConfig,
+        metadata={
+            "x_oap_ui_config": {
+                "type": "object",
+                "description": "RAG检索配置"
+            }
+        }
+    )
+
+    high_recall_config: HighRecallRAGConfig = Field(
+        default_factory=HighRecallRAGConfig,
+        metadata={
+            "x_oap_ui_config": {
+                "type": "object",
+                "description": "高召回率检索配置"
             }
         }
     )
