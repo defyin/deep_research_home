@@ -301,6 +301,28 @@ class Configuration(BaseModel):
         }
     )
 
+    rag_embedding_api_base: str = Field(
+        default="https://xiaoai.plus/v1",
+        metadata={
+            "x_oap_ui_config": {
+                "type": "text",
+                "default": "https://xiaoai.plus/v1",
+                "description": "嵌入API基础URL"
+            }
+        }
+    )
+
+    rag_embedding_dimensions: int = Field(
+        default=3072,
+        metadata={
+            "x_oap_ui_config": {
+                "type": "number",
+                "default": 3072,
+                "description": "嵌入向量维度（text-embedding-3-large默认3072）"
+            }
+        }
+    )
+
     rag_active_collections: List[str] = Field(
         default=["general"],
         metadata={

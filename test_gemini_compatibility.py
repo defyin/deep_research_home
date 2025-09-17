@@ -9,13 +9,15 @@ Gemini兼容性测试脚本
 import os
 import asyncio
 import uuid
-from langgraph.checkpoint.memory import MemorySaver  # type: ignore
-from open_deep_research.deep_researcher import deep_researcher_builder
+from open_deep_research.deep_researcher import deep_researcher
 
 # 使用已验证有效的转发节点配置
 os.environ["OPENAI_API_BASE"] = 'https://xiaoai.plus/v1'  # 转发节点地址
 os.environ["OPENAI_API_KEY"] = 'sk-EbsK7TIUvhjvUkNTNX9gW8RGD0gDHDPTBOknSuy57SkOkOhE'  # API密钥
 os.environ["TAVILY_API_KEY"] = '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'  # 设置Tavily搜索API密钥
+
+# 确保API Key获取方式正确
+os.environ["GET_API_KEYS_FROM_CONFIG"] = "false"  # 从环境变量获取API Key，而不是从config
 
 # 禁用langsmith等付费服务
 os.environ["LANGCHAIN_TRACING_V2"] = "false"  # 禁用LangSmith追踪
@@ -28,8 +30,8 @@ async def test_gemini_with_proxy():
     print("🔧 测试方案：使用转发节点 + openai:gemini-2.5-flash")
 
     try:
-        # 构建研究图
-        graph = deep_researcher_builder.compile(checkpointer=MemorySaver())  # 编译研究图
+        # 使用已编译的研究图
+        graph = deep_researcher  # 直接使用已编译的研究图
 
         # 配置参数 - 使用已验证有效的openai:gemini-2.5-flash格式
         config = {
@@ -56,12 +58,26 @@ async def test_gemini_with_proxy():
         print("🚀 开始执行Gemini研究任务...")
 
         # 执行研究任务 - 选择一个能产生长文本的主题
-        test_query = "2025年中国医疗器械发展趋势"  # 更适合的查询主题
+        test_query = "2025年深空探测设备发展趋势"  # 更适合的查询主题
 
-        final_state = await graph.ainvoke(
-            {"messages": [{"role": "user", "content": test_query}]},  # 输入消息
-            config
-        )
+        # 修复输入格式和config格式
+        from langchain_core.messages import HumanMessage
+        from langchain_core.runnables import RunnableConfig
+
+        # 创建正确的初始状态
+        initial_state = {
+            "messages": [HumanMessage(content=test_query)],
+            "supervisor_messages": [],
+            "research_brief": None,
+            "raw_notes": [],
+            "notes": [],
+            "final_report": ""
+        }
+
+        # 创建正确的RunnableConfig
+        runnable_config = RunnableConfig(configurable=config["configurable"])
+
+        final_state = await graph.ainvoke(initial_state, runnable_config)
 
         print("✅ Gemini研究任务完成!")
         print(f"📊 最终状态键: {list(final_state.keys())}")  # 打印最终状态的键

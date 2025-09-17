@@ -5,12 +5,13 @@ RAG工具模块
 描述: 提供RAG检索工具，作为AI智能体的工具使用
 """
 
-from pydantic import BaseModel, Field
-from langchain_core.tools import BaseTool
 from typing import List, Optional, Type
 
-from .rag_service import get_configurable_rag_service
-from .configuration import Configuration
+from pydantic import BaseModel, Field
+from langchain_core.tools import BaseTool
+
+from open_deep_research.rag_service import get_configurable_rag_service
+from open_deep_research.configuration import Configuration
 
 
 class VectorSearchInput(BaseModel):
@@ -63,18 +64,18 @@ class ConfigurableVectorSearchTool(BaseTool):
         super().__init__(**kwargs)
         object.__setattr__(self, 'config', config)
     
-    def _run(self, query: str, **kwargs) -> str:
+    def _run(self, **kwargs) -> str:
         """同步执行 - 暂不实现"""
         return "请使用异步版本"
-    
-    async def _arun(
-        self, 
-        query: str, 
-        collections: Optional[List[str]] = None,
-        top_k: Optional[int] = None,
-        similarity_threshold: Optional[float] = None
-    ) -> str:
+
+    async def _arun(self, **kwargs) -> str:
         """异步执行向量检索"""
+        # 提取参数
+        query = kwargs.get('query', '')
+        collections = kwargs.get('collections')
+        top_k = kwargs.get('top_k')
+        similarity_threshold = kwargs.get('similarity_threshold')
+
         try:
             # 获取RAG服务
             rag_service = get_configurable_rag_service(self.config)
@@ -187,16 +188,15 @@ class DocumentSearchTool(BaseTool):
         super().__init__(**kwargs)
         object.__setattr__(self, 'config', config)
     
-    def _run(self, query: str, **kwargs) -> str:
+    def _run(self, **kwargs) -> str:
         """同步执行"""
         return "请使用异步版本"
-    
-    async def _arun(
-        self, 
-        query: str, 
-        document_filter: Optional[str] = None
-    ) -> str:
+
+    async def _arun(self, **kwargs) -> str:
         """异步执行文档搜索"""
+        # 提取参数
+        query = kwargs.get('query', '')
+        document_filter = kwargs.get('document_filter')
         try:
             # 获取RAG服务
             rag_service = get_configurable_rag_service(self.config)

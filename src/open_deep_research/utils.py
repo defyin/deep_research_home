@@ -61,13 +61,14 @@ async def tavily_search(
                 unique_results[url] = {**result, "query": response['query']}
     configurable = Configuration.from_runnable_config(config)
     max_char_to_include = 50_000   # NOTE: This can be tuned by the developer. This character count keeps us safely under input token limits for the latest models.
-    model_api_key = get_api_key_for_model(configurable.summarization_model, config)
-    summarization_model = init_chat_model(
-        model=configurable.summarization_model,
-        max_tokens=configurable.summarization_model_max_tokens,
-        api_key=model_api_key,
-        tags=["langsmith:nostream"]
-    ).with_structured_output(Summary).with_retry(stop_after_attempt=configurable.max_structured_output_retries)
+    # 使用统一的模型配置函数创建摘要模型
+    model_kwargs = get_model_config_for_init_chat_model(
+        configurable.summarization_model,
+        configurable.summarization_model_max_tokens,
+        config,
+        ["langsmith:nostream"]
+    )
+    summarization_model = init_chat_model(**model_kwargs).with_structured_output(Summary).with_retry(stop_after_attempt=configurable.max_structured_output_retries)
     async def noop():
         return None
     summarization_tasks = [
@@ -483,6 +484,7 @@ def get_config_value(value):
         return value.value
 
 def get_api_key_for_model(model_name: str, config: RunnableConfig):
+    """Get API key for a specific model from environment or config."""
     should_get_from_config = os.getenv("GET_API_KEYS_FROM_CONFIG", "false")
     model_name = model_name.lower()
     if should_get_from_config.lower() == "true":
@@ -514,3 +516,30 @@ def get_tavily_api_key(config: RunnableConfig):
         return api_keys.get("TAVILY_API_KEY")
     else:
         return os.getenv("TAVILY_API_KEY")
+
+def get_model_config_for_init_chat_model(model_name: str, max_tokens: int, config: RunnableConfig, tags: list = None):
+    """
+    获取用于init_chat_model的完整模型配置
+    功能：统一处理API密钥和base_url的传递
+    创建时间：2025-09-17
+    依赖说明：确保所有模型初始化都正确传递API密钥和base_url
+    """
+    model_config = {
+        "model": model_name,
+        "max_tokens": max_tokens
+    }
+
+    if tags:
+        model_config["tags"] = tags
+
+    # 获取API密钥
+    api_key = get_api_key_for_model(model_name, config)
+    if api_key:
+        model_config["api_key"] = api_key
+        # 如果是OpenAI模型且有API密钥，也需要传递base_url
+        if model_name.lower().startswith("openai:"):
+            base_url = os.getenv("OPENAI_API_BASE")
+            if base_url:
+                model_config["base_url"] = base_url
+
+    return model_config

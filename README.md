@@ -174,3 +174,4 @@ The `src/legacy/` folder contains two earlier implementations that provide alter
 - **MCP Support**: Extensive Model Context Protocol integration
 
 See `src/legacy/legacy.md` for detailed documentation, configuration options, and usage examples for both legacy implementations.
+# ds2

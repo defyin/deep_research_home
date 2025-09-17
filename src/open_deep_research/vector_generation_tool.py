@@ -132,7 +132,7 @@ class VectorGenerationTool(BaseTool):
             os.makedirs(doc_path, exist_ok=True)
             
             # 初始化RAG服务（这会创建ChromaDB）
-            rag_service = get_rag_service(collection_path)
+            rag_service = get_rag_service(collection_path, self.config)
             
             if rag_service.is_available():
                 return f"""✅ 成功创建集合 '{collection_name}'
@@ -187,7 +187,7 @@ class VectorGenerationTool(BaseTool):
 """
             
             # 获取RAG服务
-            rag_service = get_rag_service(collection_path)
+            rag_service = get_rag_service(collection_path, self.config)
             
             if not rag_service.is_available():
                 return f"❌ 集合 '{collection_name}' 的RAG服务不可用"
@@ -282,7 +282,7 @@ class VectorGenerationTool(BaseTool):
                 if os.path.isdir(item_path):
                     # 尝试获取集合信息
                     try:
-                        rag_service = get_rag_service(item_path)
+                        rag_service = get_rag_service(item_path, self.config)
                         if rag_service.is_available():
                             info = rag_service.get_collection_info(item)
                             if info:
